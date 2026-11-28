@@ -1,0 +1,6 @@
+{
+  "name": "WARETRACE",
+  "description": "Industrial warehouse intelligence platform — identify, inspect, optimize, audit, and explain inventory discrepancies across a 3D digital twin, simulated AMR, deterministic reconciliation engine, and grounded procedural RAG.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

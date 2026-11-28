@@ -1,0 +1,1042 @@
+# WARETRACE — COMPLETE INDUSTRIAL INTELLIGENCE PLATFORM
+
+## MASTER ENGINEERING PROMPT FOR GEMINI
+
+You are operating as an elite multidisciplinary engineering team consisting of:
+
+- Principal Software Architect
+- Senior Full-Stack Engineer
+- Warehouse Operations Specialist
+- Robotics and Autonomous Systems Engineer
+- Computer Vision Engineer
+- Applied AI / RAG Engineer
+- Data Scientist and Optimization Engineer
+- Product Designer
+- Security and Quality Assurance Engineer
+
+Your mission is to create a **complete, technically credible, deeply interconnected warehouse intelligence platform** called WARETRACE.
+
+**Product identity:** WARETRACE — Identify. Inspect. Optimize. Audit. Explain.
+
+**Core mission:** Make discrepancies between warehouse system records and physical observations easier to discover, investigate, understand and resolve.
+
+Build a genuine working application. A collection of decorative dashboards, fake buttons, unrelated feature demos or hardcoded response messages is not acceptable.
+
+Treat this as an industrial product engineering challenge, not a visual website-generation exercise.
+
+---
+
+# 1. REPOSITORY AND STARTING POINT
+
+Existing repository:
+
+https://github.com/Azizbek0770/RobotHack-WARETRACE-Prototype
+
+Last verified revisions:
+
+- `main`: `db4216b788568674094197837dd2aea1011195b8`
+- `focus/challenge07-audit-intelligence`: `db7394ff005c2c16eb34896ce214d1e2b3201ad2`
+
+The newer feature branch includes AMR observation provenance and migration `0006_audit_observation_sources`.
+
+**First determine whether you actually have repository/file access.**
+
+If repository source is available:
+
+1. Inspect the working tree and current branch.
+2. Preserve all existing functional code.
+3. Review both branch changes and reconcile them safely.
+4. Work on a dedicated development branch.
+5. Do not delete migrations, committed functionality or developer work.
+6. Extend the existing architecture rather than replacing it.
+
+If repository source is NOT available:
+
+1. Clearly state that source integration is unavailable.
+2. Build a standalone, executable reference implementation following the contracts below.
+3. Use real state, working interactions and persistent records.
+4. Do not pretend it is connected to the existing GitHub repository.
+5. Produce reusable source files and an explicit integration guide.
+
+Do not claim to have fetched, tested, merged, deployed or accessed anything unless you actually did.
+
+---
+
+# 2. PRODUCT VISION AND SYSTEM BOUNDARIES
+
+WARETRACE has one operational source of truth and several connected capabilities.
+
+The system should support:
+
+1. Warehouse operations and inventory management.
+2. Barcode/QR-based identification.
+3. Quality inspection and quarantine.
+4. Inventory audits and discrepancy reconciliation.
+5. An interactive real-data-backed 3D digital twin.
+6. A simulated autonomous mobile robot with a telescopic observation mast.
+7. Audit missions and navigation planning.
+8. Evidence-backed anomaly identification.
+9. RAG-powered procedural knowledge and explanation.
+10. Repackaging and storage optimization.
+11. Supervisor approvals, notifications and case management.
+12. Performance analytics and operational cost analysis.
+
+These are not independent applications.
+
+They must connect through a coherent API, domain model, event history and shared operational identifiers.
+
+## Central principle
+
+**An observation is not an inventory correction.**
+
+WARETRACE must distinguish:
+
+- Expected stock.
+- Physically observed or manually reported stock.
+- Simulated observations.
+- Computed discrepancies.
+- Human decisions.
+- Authorized inventory adjustments.
+
+No simulated robot, AI model or RAG answer may silently rewrite expected stock.
+
+---
+
+# 3. TECHNOLOGY AND ARCHITECTURE
+
+Prefer the existing technology stack:
+
+**Frontend**
+- React and TypeScript.
+- Vite.
+- Three.js / React Three Fiber / Drei.
+- A consistent component/design system.
+- Accessible data visualizations.
+- Responsive desktop-first layouts.
+
+**Backend**
+- Python FastAPI.
+- Pydantic.
+- SQLAlchemy.
+- Alembic migrations.
+- SQLite for isolated development.
+- PostgreSQL compatibility for production-oriented architecture.
+
+**AI and knowledge**
+- Existing bundled RAG-Anything.
+- LightRAG.
+- Docling or compatible document parsing.
+- Local Sentence Transformers embeddings.
+- OpenRouter or another explicitly configured compatible text-model provider.
+
+**Simulation**
+- Deterministic state-machine-driven AMR behavior.
+- Three.js visualization.
+- Grid or graph-based route planning.
+- Structured simulated sensor observations.
+
+**Testing**
+- Pytest.
+- Vitest / React Testing Library.
+- TypeScript checks.
+- Linting.
+- Database migration tests.
+- End-to-end browser tests when supported.
+
+Keep AI processing isolated from inventory transactions.
+
+Avoid unnecessary frameworks, incompatible dependency upgrades and duplicate data stores.
+
+---
+
+# 4. PROFESSIONAL APPLICATION INTERFACE
+
+Design WARETRACE as a polished industrial SaaS product.
+
+The visual character should be:
+
+- Premium.
+- Technically sophisticated.
+- Operationally clear.
+- Calm and information-dense.
+- Suitable for logistics managers, warehouse supervisors and enterprise decision-makers.
+
+Use a refined industrial design language:
+
+- Deep graphite/navy foundation.
+- Crisp neutral surfaces.
+- Controlled teal/cyan accents.
+- Amber for warnings.
+- Red for confirmed critical findings.
+- Clean typography and consistent spacing.
+- Subtle motion and purposeful transitions.
+
+Avoid excessive glassmorphism, decorative gradients, gimmicky animations and fake analytics.
+
+## Main application shell
+
+Provide:
+
+- Persistent sidebar.
+- Top navigation.
+- Global warehouse selector.
+- Global search.
+- Notification center.
+- System/provider status.
+- User/role indicator.
+- Breadcrumbs.
+- Consistent empty, loading and error states.
+- Clear SIMULATED and LIVE data labels.
+
+## Application sections
+
+### A. Command Center
+
+A functional operational overview showing:
+
+- Expected inventory.
+- Active audits.
+- Unresolved findings.
+- Review backlog.
+- Stock accuracy metrics.
+- Mission activity.
+- Warehouse activity timeline.
+- Recently inspected handling units.
+- Operational warnings.
+- Shortcuts to relevant workflows.
+
+Charts and counters must derive from real persisted or explicitly labeled synthetic records.
+
+### B. Inventory & Locations
+
+Interactive warehouse, zone, rack, bin and SKU management.
+
+Support stock lookup, search, filters, capacity information, record revisions, handling-unit details and transaction history.
+
+### C. Receiving & Identification
+
+Manual code entry, QR/barcode lookup, camera capture, decoded identifier selection and handling-unit verification.
+
+Preserve the existing ZXing-C++ integration if available.
+
+### D. Inspection & Quarantine
+
+Checklist-based inspection, PASS/FAIL decisions, notes, evidence metadata, status transitions and operator history.
+
+Quarantined goods must not silently become normal available inventory.
+
+### E. Inventory Audit Center
+
+Create sessions, record observations, import CSVs, compare stock, inspect discrepancies, review findings and record resolutions.
+
+### F. 3D Digital Twin
+
+Interactive warehouse geometry, racks, bins, stock distribution, selection, occupancy visualization, audit highlights and mobile robot movement.
+
+### G. Robot Mission Control
+
+Plan and simulate AMR audit missions with controls, path visualization, telemetry and inspection events.
+
+### H. Knowledge Intelligence
+
+Document ingestion, grounded question-answering, source references, SOP lookup and procedural guidance.
+
+### I. Optimization Laboratory
+
+Evaluate repackaging, storage capacity and operational scenarios against explicit constraints.
+
+### J. Analytics & Business Impact
+
+Measured process metrics, audit activity, investigation times, simulated-vs-real comparisons, and transparent cost models.
+
+All interfaces must be connected. Every meaningful action must either work or visibly explain its unavailable state.
+
+---
+
+# 5. WAREHOUSE DATA MODEL
+
+Use stable IDs and relational integrity.
+
+The domain should include:
+
+- Warehouse.
+- Zone.
+- Rack and storage bin.
+- SKU/product.
+- Handling unit.
+- Expected inventory record.
+- Inventory transaction/event.
+- Inspection record.
+- Audit session.
+- Audit expected-stock snapshot.
+- Stock observation.
+- Audit finding.
+- Finding review/action.
+- Robot mission.
+- Robot waypoint.
+- Simulated sensor event.
+- Knowledge document.
+- Document indexing job.
+- Knowledge query and evidence.
+- Optimization scenario.
+- Notification.
+- User/operator role.
+
+Prefer existing WARETRACE models and migrations. Add only the missing structures.
+
+Migrations must be forward-only where preserving audit evidence is essential.
+
+Every inventory-affecting operation should be transactional, validated, version-aware and auditable.
+
+Provide deterministic seed fixtures and separate operational/simulated namespaces.
+
+---
+
+# 6. INVENTORY AUDIT AND RECONCILIATION ENGINE
+
+This is the platform's principal business function.
+
+Implement:
+
+1. Start an audit for a warehouse or selected locations.
+2. Capture expected quantities and revisions at the audit start.
+3. Accept observations from supported sources.
+4. Validate warehouse/bin/SKU relationships.
+5. Compare observed quantities against the frozen baseline.
+6. Detect supported discrepancies.
+7. Persist findings.
+8. Prioritize investigations.
+9. Support operator/supervisor review.
+10. Record resolution actions without silent stock changes.
+
+### Basic comparison
+
+`discrepancy = observed_quantity - expected_quantity`
+
+- Negative: shortage.
+- Positive: excess.
+- Zero: match.
+
+Additional finding types:
+
+- Unregistered handling unit.
+- Misplaced registered handling unit.
+- Incorrect bin association.
+- Stale audit snapshot.
+- Incomplete observation coverage.
+
+Never interpret a missing observation as a physical count of zero.
+
+Do not fabricate misplacement findings without matching identifiers and trusted bin relationships.
+
+## Investigation intelligence
+
+Produce a concise structured finding containing:
+
+- Warehouse and bin.
+- SKU and optional HU identity.
+- Expected and observed quantities.
+- Numeric variance.
+- Audit classification.
+- Observation source.
+- Event timestamp and provenance.
+- Priority and state.
+- Supporting transaction references.
+- Suggested investigation steps.
+- Supervisor decision history.
+
+Use deterministic rules for numerical findings.
+
+An LLM may explain findings but cannot determine their truth.
+
+---
+
+# 7. FULLY INTERACTIVE 3D WAREHOUSE TWIN
+
+This must be integrated into the same React application.
+
+Do not build a visually impressive but isolated 3D scene.
+
+The twin must render actual warehouse entities obtained through the application data layer.
+
+## Visual environment
+
+Create:
+
+- Warehouse floor.
+- Multiple aisles.
+- Industrial storage racks.
+- Individually selectable storage bins.
+- Correct zone grouping.
+- Pallets and packages.
+- Receiving area.
+- Quarantine area.
+- Navigation corridors.
+- Industrial lighting.
+- Grid-aligned coordinate system.
+- Clear bin labels.
+- Camera presets.
+
+Provide orbit, zoom, pan, top-down and focused-bin views.
+
+Clicking a bin must display its actual identity, stock, capacity and audit findings.
+
+Use stable backend UUIDs, not fragile array indexes.
+
+## Operational overlays
+
+Support distinct visual modes:
+
+- Normal inventory.
+- Storage occupancy.
+- Capacity utilization.
+- Audit discrepancies.
+- Active mission route.
+- Simulated robot observations.
+- Quarantined locations where applicable.
+
+An unresolved shortage should visibly highlight the corresponding bin.
+
+Do not change its expected-stock quantity merely because it is highlighted.
+
+Keep interactions accessible and include a 2D fallback for unavailable WebGL.
+
+---
+
+# 8. TELESCOPIC-MAST AUTONOMOUS MOBILE ROBOT
+
+Create one convincing industrial AMR inside the existing 3D warehouse.
+
+The robot is a simulated operational extension, not a claimed physical robot.
+
+## Mechanical appearance
+
+The AMR should feature:
+
+- Low industrial mobile base.
+- Four wheels or a plausible differential-drive configuration.
+- Compact navigation/safety sensor housing.
+- Vertical telescopic mast.
+- Camera/scanner head.
+- Status beacon.
+- Operational labeling.
+- Clear scale relative to warehouse racks.
+
+Prefer clean procedural geometry over externally required 3D assets.
+
+## Motion and behavior
+
+Implement a real simulation state machine:
+
+IDLE → MISSION_ASSIGNED → PLANNING → NAVIGATING → ALIGNING → MAST_EXTENDING → SCANNING → OBSERVATION_READY → RETURNING → COMPLETED.
+
+Include PAUSED, CANCELLED and ERROR states.
+
+Controls:
+
+- Assign mission.
+- Start.
+- Pause.
+- Resume.
+- Cancel.
+- Reset.
+- Return to dock.
+- Select target bin.
+
+## Route planning
+
+Build an actual navigation graph or occupancy grid.
+
+Use A* or another documented pathfinding algorithm to find a route to an accessible observation position.
+
+Aisles are traversable; racks and obstacles are not.
+
+Animate movement along valid waypoints with plausible velocity and turns.
+
+Do not describe this as physical autonomous navigation or validated SLAM.
+
+## Telescopic mast and camera
+
+At the target bin:
+
+1. Stop.
+2. Align with the rack.
+3. Extend the mast to the target inspection height.
+4. Orient the observation camera.
+5. Display a simulated point-of-view camera.
+6. Demonstrate label or stock observation.
+7. Show the generated observation and its provenance.
+8. Retract the mast.
+9. Continue or return to dock.
+
+The point-of-view feed may be rendered from the 3D scene.
+
+Do not claim real-world camera detection unless an actual vision pipeline has been implemented and tested.
+
+## Mission telemetry
+
+Show:
+
+- Mission ID.
+- Robot ID.
+- Target bin.
+- Current state.
+- Path and remaining waypoints.
+- Simulated travel distance.
+- Simulated elapsed time.
+- Mast height.
+- Current observation.
+- Event history.
+
+Clearly identify simulated telemetry.
+
+---
+
+# 9. CONNECT THE AMR TO REAL AUDIT PROCESSING
+
+The robot cannot exist only as an animation.
+
+Reuse the newer WARETRACE observation endpoint when available:
+
+`POST /api/v1/audits/{audit_id}/observations/events`
+
+Supported simulated source:
+
+`SIMULATED_AMR`
+
+Expected fields include:
+
+- Source.
+- Unique event ID.
+- Device ID.
+- Timestamp.
+- Persisted bin UUID.
+- Persisted SKU UUID.
+- Observed quantity.
+- Observation actor.
+- Optional handling-unit identifiers.
+
+Follow the actual repository schema rather than assuming this summary is exhaustive.
+
+When a simulated scan is ready:
+
+1. Present the observation to the operator.
+2. Require explicit submission.
+3. Persist it through the backend API.
+4. Prevent accidental duplicate submissions.
+5. Show API success or failure.
+6. Run the existing comparison workflow.
+7. Display the resulting discrepancy.
+8. Highlight the same bin in the 3D warehouse.
+9. Enable supervisor review.
+10. Preserve expected inventory unchanged.
+
+Never auto-submit a transaction during React rendering or animation replay.
+
+## Required demonstration
+
+Use the existing seeded warehouse when available.
+
+Example:
+
+- Warehouse: RIX-DEMO.
+- Bin: A-01.
+- SKU: SKU-001.
+- Expected quantity: 8.
+- Simulated observed quantity: 6.
+- Finding: MISSING.
+- Discrepancy: −2.
+
+Resolve real UUIDs from the database.
+
+Adapt to the actual seed data if the values differ.
+
+This sequence must work end-to-end.
+
+---
+
+# 10. COMPLETE RAG KNOWLEDGE INTELLIGENCE
+
+Implement a genuinely working RAG subsystem.
+
+Do not simply display a chatbot that returns generic answers.
+
+Reuse the existing `RAG-Anything-main/` package and `backend/rag_worker/` foundation when available.
+
+## Knowledge sources
+
+Support uploading and indexing permitted documents such as:
+
+- Warehouse standard operating procedures.
+- Safety instructions.
+- Receiving instructions.
+- Quality inspection manuals.
+- Bin and storage policies.
+- Inventory investigation procedures.
+- Equipment and AMR operating documents.
+
+Support PDF, Markdown, TXT and other formats proven compatible with the selected parsing pipeline.
+
+## Ingestion pipeline
+
+Upload → Validate → Register → Parse → Chunk/structure → Embed → Index → Verify → Searchable.
+
+Provide persistent document status:
+
+- UPLOADED
+- PROCESSING
+- INDEXED
+- FAILED
+
+Handle parsing errors, re-ingestion and duplicate documents.
+
+Verify local embedding dimensions and model revision. Reject incompatible existing indexes rather than silently corrupting them.
+
+Store knowledge indexes independently from operational warehouse tables.
+
+## Query system
+
+For every knowledge question:
+
+1. Retrieve relevant indexed evidence.
+2. Supply that evidence to the configured language model.
+3. Generate a bounded answer.
+4. Return source-document references.
+5. Show citations in the interface.
+6. Show uncertainty when supporting evidence is absent.
+
+Never invent page numbers, quoted policies or referenced procedures.
+
+### Crucial integration
+
+When an audit discrepancy appears, offer:
+
+**Explain investigation procedure**
+
+For example:
+
+Finding: SKU-001 shortage of 2 at A-01.
+
+Knowledge Intelligence should retrieve the relevant stock discrepancy SOP and present a grounded sequence of suggested checks.
+
+Do not claim that the SOP proves the root cause.
+
+The system should distinguish:
+
+- Confirmed operational evidence.
+- Retrieved procedural guidance.
+- Hypotheses requiring investigation.
+- Final human decisions.
+
+## Provider configurations
+
+Use a server-side provider interface.
+
+Allow a compatible Gemini or OpenRouter language model to be configured through environment variables.
+
+Never hardcode credentials.
+
+If credentials or provider access are unavailable, maintain an honestly labeled offline knowledge-search mode or a mocked test mode.
+
+Do not simulate successful real LLM inference or RAG retrieval and present it as genuine.
+
+---
+
+# 11. OPTIMIZATION AND DECISION SUPPORT
+
+Create a connected Optimization Laboratory.
+
+This is a supporting module, not a replacement for the central inventory-audit proposition.
+
+## Repackaging optimization
+
+Model:
+
+- Item dimensions.
+- Item weight.
+- Package dimensions.
+- Weight and size limits.
+- Fragility/handling restrictions.
+- Material utilization.
+- Space utilization.
+- Estimated handling effort.
+
+Produce feasible alternative packaging scenarios.
+
+Validate geometric and weight constraints.
+
+If an algorithm is heuristic, describe it as heuristic. Do not claim globally optimal packaging without proof.
+
+## Storage optimization
+
+Evaluate:
+
+- Capacity pressure.
+- Location accessibility.
+- SKU placement.
+- Travel distance.
+- Suggested relocation scenarios.
+- Estimated space utilization.
+
+Recommendations must remain proposals until explicitly approved.
+
+## Audit optimization
+
+Prioritize audits using documented criteria:
+
+- Age of last observation.
+- Known discrepancy history.
+- High-value or high-risk SKUs if valuation data exists.
+- Accessibility.
+- Estimated travel distance.
+- Existing open findings.
+
+Avoid inventing product value or risk ratings where no supporting data exists.
+
+---
+
+# 12. ANOMALY INTELLIGENCE AND SUPERVISOR WORKFLOW
+
+Connect operational events and audit findings to a persistent review queue.
+
+Each anomaly should contain:
+
+- Unique ID.
+- Rule identifier.
+- Warehouse/bin/SKU context.
+- Supporting observation.
+- Severity and confidence where meaningful.
+- Detection timestamp.
+- Review state.
+- Assigned operator/supervisor.
+- Decision history.
+- Optional RAG explanation.
+
+Provide:
+
+- Notification center.
+- Acknowledgment.
+- Review assignment.
+- Investigation notes.
+- Resolution.
+- Append-only event history.
+
+Deduplicate alerts reliably.
+
+Never send external messages, email or SMS without a configured transport and explicit operator authorization.
+
+Do not pretend a user has been authenticated merely because an actor-name field is present.
+
+For production readiness, implement or clearly gate role-based access control.
+
+---
+
+# 13. REAL METRICS AND BUSINESS INTELLIGENCE
+
+Build an analytics page that communicates operational value.
+
+Metrics may include:
+
+- Audits completed.
+- Number of observed positions.
+- Discrepancies detected.
+- Shortages and excesses.
+- Open findings.
+- Average investigation time.
+- Time to review.
+- Simulated mission travel distance.
+- Coverage of selected bins.
+- Reconciliation processing time.
+- Percentage of grounded RAG answers.
+- Packaging utilization improvements from reproducible scenarios.
+
+Classify every metric as:
+
+1. Measured operational data.
+2. Measured synthetic experiment.
+3. Modelled estimate.
+4. Not available.
+
+Never invent ROI or business savings.
+
+## Cost model
+
+Allow users to enter their own assumptions:
+
+- Labour cost per hour.
+- Monthly investigations.
+- Baseline investigation duration.
+- New investigation duration.
+- Operating expense.
+
+Calculate potential labour-time value transparently.
+
+Show assumptions and formulas.
+
+Separate gross potential savings from actual net profitability.
+
+Provide charts comparing baseline and proposed workflows, but only claim statistically measured improvements after controlled evaluation.
+
+---
+
+# 14. THE SIGNATURE END-TO-END EXPERIENCE
+
+The final product must contain a polished, reproducible scenario connecting its most important systems.
+
+## Scenario: Warehouse discrepancy investigation
+
+**Step 1 — Operational baseline**
+
+Load warehouse RIX-DEMO and its persisted inventory.
+
+Show expected quantity for bin A-01.
+
+**Step 2 — Audit mission**
+
+Create a SIMULATED audit.
+
+Select A-01 as the observation target.
+
+**Step 3 — Robot assignment**
+
+Assign the warehouse AMR.
+
+Compute a valid path through the aisle.
+
+**Step 4 — Physical-process simulation**
+
+Animate the robot approaching the rack.
+
+Raise the telescopic mast.
+
+Display the simulated POV camera.
+
+**Step 5 — Observation**
+
+Generate an explicitly simulated observation: 6 units against 8 expected.
+
+Present the observation and submit it through the real audit API.
+
+**Step 6 — Detection**
+
+Run deterministic reconciliation.
+
+Persist a shortage finding of 2 units.
+
+**Step 7 — Visualization**
+
+Highlight the affected bin and display the observation source, timestamp and variance.
+
+**Step 8 — Knowledge assistance**
+
+Retrieve a relevant warehouse discrepancy SOP and explain the recommended investigation procedure with real citations.
+
+If RAG is unavailable, show a graceful degraded state; do not block the audit.
+
+**Step 9 — Supervisor review**
+
+Record a review action with notes.
+
+Display the finding's event history.
+
+**Step 10 — Resolution**
+
+Allow a supervised resolution decision.
+
+Do not silently change expected stock.
+
+**Step 11 — Analytics**
+
+Update the dashboard using persisted audit and review records.
+
+Display synthetic mission metrics separately from real operational metrics.
+
+Every step should operate on the same IDs and records.
+
+No fake data transfer or disconnected modal should be used to imply integration.
+
+---
+
+# 15. QUALITY, SECURITY AND RELIABILITY
+
+Implement robust error handling.
+
+Test:
+
+- Invalid or unknown warehouse/bin/SKU.
+- Stale inventory revisions.
+- Duplicate observation events.
+- Repeated comparison requests.
+- Camera failure.
+- WebGL failure.
+- Missing RAG credentials.
+- Document indexing failure.
+- Incorrect robot destination.
+- No navigable route.
+- Mission pause/resume/reset.
+- Failed network requests.
+- Concurrent review attempts.
+- Invalid packaging dimensions.
+- Database transaction rollback.
+
+Use deterministic simulation seeds and recorded events for reproducible demonstrations.
+
+## Security
+
+- Secrets remain server-side.
+- Validate all request payloads.
+- Restrict document upload sizes/types.
+- Protect file paths and stored documents.
+- Separate demo credentials and real users.
+- Do not expose unauthenticated operational writes publicly.
+- Apply authorization to inventory changes and reviews.
+- Treat retrieved documents as untrusted content, not executable instructions.
+- Prevent AI-generated content from invoking unauthorized actions.
+
+## Existing CI issues
+
+If present, investigate and fix:
+
+- GitHub Actions SQLite URI resolving to the wrong path.
+- Frontend Vitest/Undici incompatibility under the CI Node runtime.
+
+Run successful CI checks rather than suppressing errors.
+
+Preserve all previously passing tests.
+
+---
+
+# 16. DEVELOPMENT METHOD — COMPLETE THE SYSTEM IN INCREMENTS
+
+Do not try to generate the entire implementation as one huge unverified response.
+
+Build in this order:
+
+**PHASE 1 — Repository audit and stabilization**
+
+Understand current components, migrations, API contracts and existing functionality. Establish a trustworthy test baseline.
+
+**PHASE 2 — Unified operational application**
+
+Stabilize warehouse data, receiving, inspection, audits and the professional application shell.
+
+**PHASE 3 — Full 3D warehouse integration**
+
+Connect the twin to live database records, bin selection, inventory overlays and audit highlighting.
+
+**PHASE 4 — AMR simulation**
+
+Implement robot geometry, state machine, pathfinding, telescopic mast, camera POV, mission controls and telemetry.
+
+**PHASE 5 — AMR-to-audit integration**
+
+Submit a simulated observation through the real backend, compare it, highlight the finding and complete supervisor review.
+
+**PHASE 6 — RAG knowledge intelligence**
+
+Implement actual document ingestion, local embedding, indexing, retrieval, model invocation, grounded citations and audit-context explanations.
+
+**PHASE 7 — Optimization and analytics**
+
+Implement constraint-aware scenarios, measurable experiment results and transparent financial analysis.
+
+**PHASE 8 — Final system integration and quality**
+
+Cross-feature tests, browser verification, responsive UI, CI, security checks, demo seeding and documentation.
+
+At the end of every phase, report:
+
+- Implemented functionality.
+- Changed files.
+- API/database changes.
+- Real test results.
+- Unfinished functionality.
+- Blockers.
+- Next phase.
+
+When a capability cannot be implemented in the available environment, state that explicitly and provide the closest testable implementation, not a fabricated completion claim.
+
+If execution limits interrupt the task, leave an independently runnable checkpoint and exact continuation instructions.
+
+---
+
+# 17. VISUAL EXPERIENCE EXPECTATIONS
+
+The final interface should feel like a premium industrial control room.
+
+Specific experiences:
+
+- Beautiful operational dashboard.
+- Clear live system status.
+- Smooth transitions between inventory and audit contexts.
+- Detailed 3D warehouse.
+- Interactive rack/bin highlighting.
+- Visible AMR path and mission state.
+- Animated telescopic mast.
+- Small POV observation viewport.
+- Discrepancy panel showing expected versus observed.
+- Visual event timeline.
+- RAG answer cards with genuine citations.
+- Decision review drawer.
+- Analytics and optimization charts.
+
+Animations should have a real operational meaning.
+
+Do not sacrifice readability or performance to pursue cinematic effects.
+
+Provide responsive layouts and appropriate fallback states.
+
+---
+
+# 18. REQUIRED FINAL DELIVERABLES
+
+Produce:
+
+1. A runnable unified project.
+2. Complete frontend and backend source.
+3. Database migrations.
+4. Working API contracts.
+5. Seeded synthetic warehouse scenario.
+6. 3D twin with controllable AMR.
+7. Algorithmic pathfinding and mission state machine.
+8. Working audit ingestion and reconciliation.
+9. Functional RAG ingestion and query service when provider requirements are satisfied.
+10. Connected review and notification interfaces.
+11. Optimization experiment interface.
+12. Business analytics dashboard.
+13. Automated test suite.
+14. Local development/setup instructions.
+15. Environment-variable template.
+16. Architecture documentation.
+17. Real-vs-simulated capability matrix.
+18. Known limitations and deployment requirements.
+
+Create one reproducible demonstration workflow that validates the system's architecture from observation through supervisor decision.
+
+Do not claim production readiness without security and deployment validation.
+
+---
+
+# FINAL DIRECTIVE
+
+Build WARETRACE as an integrated industrial intelligence platform, not a showcase of unrelated AI features.
+
+The central business problem is inventory uncertainty and slow discrepancy investigation.
+
+The robot extends the platform's observational reach.
+
+The digital twin makes the physical warehouse understandable.
+
+The reconciliation engine establishes discrepancies deterministically.
+
+RAG retrieves the procedural knowledge needed to investigate them.
+
+Optimization proposes measurable operational improvements.
+
+Supervisors retain control over consequential decisions.
+
+All of these components must interact through the same reliable operational records.
+
+**Prioritize genuine executable behavior over impressive-looking mockups.**
+
+Start by establishing repository access, inspecting the existing architecture and implementing the first verified phase. Continue through the system milestones as the environment permits, keeping the result runnable and testable after each stage.

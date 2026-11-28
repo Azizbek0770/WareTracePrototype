@@ -1,0 +1,75 @@
+# Dependencies & package manager caches
+node_modules/
+.npm/
+.cache/
+.eslintcache
+
+# Build, TypeScript & Vite outputs
+build/
+dist/
+dist-ssr/
+server.js
+server.js.map
+*.tsbuildinfo
+.vite/
+vite.config.*.timestamp-*
+
+# SQLite runtime database & local data (WARETRACE_DB_PATH)
+data/
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Environment & secrets
+.env*
+!.env.example
+
+# Testing, coverage & QA reports
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+# Uncomment to ignore QA/verification screenshots if not tracked in Git:
+# screenshots/
+
+# Logs, runtime locks & temporary files
+logs/
+*.log
+*.pid
+*.seed
+*.pid.lock
+tmp/
+temp/
+*.tmp
+*.bak
+
+# Editors & IDEs
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+*.swo
+*~
+
+# Operating system files
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
