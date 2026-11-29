@@ -31,6 +31,7 @@ import type {
   WarehouseDetailBundle,
 } from './domain/types';
 import { api, setAuthToken } from './lib/apiClient';
+import { realtimeClient, type RealtimeConnectionState } from './lib/realtimeClient';
 import { CommandCenterView, type NavSection } from './views/CommandCenterView';
 import { InventoryView } from './views/InventoryView';
 import { ReceivingInspectionView } from './views/ReceivingInspectionView';
@@ -105,7 +106,9 @@ export default function App() {
   const [actorName, setActorName] = useState<string>('Elena Rostova');
   const [authMode, setAuthMode] = useState<'DEMO_SESSION' | 'PASSCODE_VERIFIED'>('DEMO_SESSION');
   const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+  const [rolePasscode, setRolePasscode] = useState('');
   const [roleSwitchErr, setRoleSwitchErr] = useState<string | null>(null);
+  const [wsStatus, setWsStatus] = useState<RealtimeConnectionState>('DISCONNECTED');
 
   // Selected finding synced by ID so drawer refreshes cleanly after review updates
   const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
@@ -130,10 +133,10 @@ export default function App() {
     }, 4500);
   }, []);
 
-  const establishSession = useCallback(async (role: UserRole) => {
+  const establishSession = useCallback(async (role: UserRole, passcode?: string) => {
     setRoleSwitchErr(null);
     const preset = ROLE_PRESETS[role];
-    const res = await api.createSession(preset.actor, role);
+    const res = await api.createSession(preset.actor, role, passcode);
     setAuthToken(res.token);
     setActiveRole(res.role);
     setActorName(res.actor);
@@ -154,7 +157,11 @@ export default function App() {
     setLoading(true);
     setLoadError(null);
     try {
-      await establishSession('SUPERVISOR');
+      try {
+        await establishSession('SUPERVISOR');
+      } catch {
+        await establishSession('OPERATOR');
+      }
       const whList = await api.listWarehouses();
       setWarehouses(whList);
       const initialWh = whList.find((w) => w.code === 'RIX-DEMO') ?? whList[0];
@@ -173,6 +180,63 @@ export default function App() {
   useEffect(() => {
     bootstrap();
   }, [bootstrap]);
+
+  // Live WebSocket subscription to Django Channels per active warehouse
+  useEffect(() => {
+    if (!selectedWarehouseId) return;
+    const unsubStatus = realtimeClient.onStatus(setWsStatus);
+    let refreshTimer: number | null = null;
+
+    const scheduleBundleRefresh = () => {
+      if (refreshTimer !== null) {
+        window.clearTimeout(refreshTimer);
+      }
+      refreshTimer = window.setTimeout(() => {
+        refreshTimer = null;
+        loadWarehouseData(selectedWarehouseId).catch(() => {});
+      }, 180);
+    };
+
+    const unsubMessages = realtimeClient.onMessage((msg) => {
+      if (msg.type === 'system.event' && msg.event) {
+        setBundle((prev) => {
+          if (!prev) return prev;
+          if (msg.event.warehouseId && msg.event.warehouseId !== prev.warehouse.id) return prev;
+          if (prev.recentEvents.some((e) => e.id === msg.event.id)) return prev;
+          return {
+            ...prev,
+            recentEvents: [msg.event, ...prev.recentEvents].slice(0, 40),
+          };
+        });
+      } else if (
+        msg.type === 'warehouse.updated' ||
+        msg.type === 'notification.created' ||
+        msg.type === 'notification.acknowledged'
+      ) {
+        if (!msg.warehouseId || msg.warehouseId === selectedWarehouseId) {
+          scheduleBundleRefresh();
+        }
+      } else if (msg.type === 'demo.reset') {
+        setSelectedFindingId(null);
+        setFocusedBinId(null);
+        scheduleBundleRefresh();
+        showToast(msg.message || 'Demo warehouse fixtures restored cleanly.');
+      }
+    });
+
+    realtimeClient.connect(selectedWarehouseId);
+    return () => {
+      unsubStatus();
+      unsubMessages();
+      if (refreshTimer !== null) window.clearTimeout(refreshTimer);
+    };
+  }, [selectedWarehouseId, loadWarehouseData, showToast]);
+
+  useEffect(() => {
+    return () => {
+      realtimeClient.disconnect();
+    };
+  }, []);
 
   // Close search dropdown on outside click
   useEffect(() => {
@@ -207,8 +271,9 @@ export default function App() {
 
   const handleSwitchRole = async (nextRole: UserRole) => {
     try {
-      const res = await establishSession(nextRole);
+      const res = await establishSession(nextRole, rolePasscode.trim() || undefined);
       setRoleMenuOpen(false);
+      setRolePasscode('');
       if (selectedWarehouseId) {
         await loadWarehouseData(selectedWarehouseId);
       }
@@ -644,16 +709,39 @@ export default function App() {
 
           {/* Right Controls: System Status, Notifications, Role Switcher */}
           <div className="flex items-center gap-2 shrink-0">
+            <div
+              title={`Realtime WebSocket: ${wsStatus}`}
+              className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#0B111A] border border-[#233044] text-[11px] font-mono text-slate-300 whitespace-nowrap"
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  wsStatus === 'CONNECTED'
+                    ? 'bg-emerald-400 animate-pulse'
+                    : wsStatus === 'RECONNECTING' || wsStatus === 'CONNECTING'
+                      ? 'bg-amber-400'
+                      : 'bg-slate-500'
+                }`}
+              />
+              <span>
+                {wsStatus === 'CONNECTED' ? 'WS: Live' : wsStatus === 'RECONNECTING' ? 'WS: Retry' : 'WS: Sync'}
+              </span>
+            </div>
             {systemStatus && (
               <div
-                title={`SQLite ${systemStatus.migrationsApplied.length} migrations · RAG ${systemStatus.ragProvider}`}
+                title={`DB ${systemStatus.database} · ${systemStatus.migrationsApplied.length} migrations · RAG ${systemStatus.ragProvider}`}
                 className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#0B111A] border border-[#233044] text-[11px] font-mono text-slate-300 whitespace-nowrap"
               >
                 <Activity className="w-3.5 h-3.5 text-[#14B8A6]" />
                 <span>
+                  {systemStatus.database === 'SUPABASE_POSTGRES_CONNECTED'
+                    ? 'Supabase DB'
+                    : systemStatus.database === 'POSTGRES_CONNECTED'
+                      ? 'Postgres DB'
+                      : 'Local DB'}
+                  {' · '}
                   {systemStatus.ragProvider === 'GEMINI_CONFIGURED'
-                    ? `RAG: ${systemStatus.llmModel}`
-                    : 'RAG: Offline Retrieval'}
+                    ? systemStatus.llmModel
+                    : 'Offline RAG'}
                 </span>
               </div>
             )}
@@ -782,8 +870,17 @@ export default function App() {
                     ))}
                   </div>
                   {roleSwitchErr && (
-                    <div className="text-[11px] text-red-300 bg-red-950/40 border border-red-500/40 rounded p-2">
-                      {roleSwitchErr}
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] text-red-300 bg-red-950/40 border border-red-500/40 rounded p-2">
+                        {roleSwitchErr}
+                      </div>
+                      <input
+                        type="password"
+                        value={rolePasscode}
+                        onChange={(e) => setRolePasscode(e.target.value)}
+                        placeholder="Supervisor passcode (if configured)"
+                        className="w-full px-2 py-1 rounded bg-[#0B111A] border border-[#233044] text-xs font-mono text-white"
+                      />
                     </div>
                   )}
                 </div>
@@ -886,7 +983,7 @@ export default function App() {
                   />
                 )}
 
-                {activeSection === 'events' && <LiveEventsView bundle={bundle} />}
+                {activeSection === 'events' && <LiveEventsView bundle={bundle} wsStatus={wsStatus} />}
 
                 {(activeSection === 'twin' || activeSection === 'missions') && (
                   <DigitalTwinMissionView

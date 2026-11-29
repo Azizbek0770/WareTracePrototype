@@ -175,6 +175,7 @@ export interface InventoryTransaction {
     | 'PUTAWAY'
     | 'PICK'
     | 'TRANSFER'
+    | 'TRANSFER_OUT'
     | 'QUARANTINE_MOVE'
     | 'AUTHORIZED_ADJUSTMENT'
     | 'INSPECTION_HOLD';
@@ -420,18 +421,25 @@ export interface NotificationItem {
 }
 
 export interface SystemStatus {
-  database: 'SQLITE_CONNECTED';
+  database:
+    | 'SUPABASE_POSTGRES_CONNECTED'
+    | 'POSTGRES_CONNECTED'
+    | 'LOCAL_SQLITE_FALLBACK'
+    | 'SQLITE_CONNECTED';
+  databaseEngine?: 'postgresql' | 'sqlite3';
+  supabaseConfigured?: boolean;
+  realtimeTransport?: string;
   migrationsApplied: string[];
   ragProvider: 'GEMINI_CONFIGURED' | 'OFFLINE_RETRIEVAL_ONLY';
   llmModel: string;
   embeddingModel: string;
   embeddingDim: number;
-  sourceRepositoryStatus: 'STANDALONE_REFERENCE_IMPLEMENTATION';
+  sourceRepositoryStatus: string;
   activeOperator: {
     actor: string;
     role: UserRole;
     authenticated: boolean;
-    authMode: 'DEMO_SESSION' | 'PASSCODE_VERIFIED';
+    authMode: 'DEMO_SESSION' | 'PASSCODE_VERIFIED' | 'SUPABASE_JWT';
   };
 }
 

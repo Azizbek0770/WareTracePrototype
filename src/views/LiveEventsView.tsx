@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { SystemEventCategory, SystemEventItem, WarehouseDetailBundle } from '../domain/types';
 import { api } from '../lib/apiClient';
+import type { RealtimeConnectionState } from '../lib/realtimeClient';
 import { PageGuideStrip } from '../components/PageGuideStrip';
 
 const CATEGORY_META: Record<
@@ -135,6 +136,7 @@ export const LiveEventFeedWidget: React.FC<LiveEventFeedWidgetProps> = ({
 
 interface LiveEventsViewProps {
   bundle: WarehouseDetailBundle;
+  wsStatus?: RealtimeConnectionState;
 }
 
 const FILTER_OPTIONS: Array<{ id: 'ALL' | SystemEventCategory; label: string }> = [
@@ -147,7 +149,7 @@ const FILTER_OPTIONS: Array<{ id: 'ALL' | SystemEventCategory; label: string }> 
   { id: 'SAP_BRIDGE', label: 'SAP Bridge' },
 ];
 
-export const LiveEventsView: React.FC<LiveEventsViewProps> = ({ bundle }) => {
+export const LiveEventsView: React.FC<LiveEventsViewProps> = ({ bundle, wsStatus = 'DISCONNECTED' }) => {
   const [events, setEvents] = useState<SystemEventItem[]>(bundle.recentEvents ?? []);
   const [category, setCategory] = useState<'ALL' | SystemEventCategory>('ALL');
   const [livePolling, setLivePolling] = useState(true);
@@ -178,13 +180,34 @@ export const LiveEventsView: React.FC<LiveEventsViewProps> = ({ bundle }) => {
     fetchEvents();
   }, [fetchEvents]);
 
+  // Merge real-time WebSocket-pushed bundle.recentEvents immediately when stream is active
   useEffect(() => {
-    if (!livePolling) return;
+    if (!livePolling || !bundle.recentEvents) return;
+    const filtered =
+      category === 'ALL'
+        ? bundle.recentEvents
+        : bundle.recentEvents.filter((e) => e.category === category);
+    if (filtered.length === 0) return;
+    setEvents((prev) => {
+      const merged = new Map<string, SystemEventItem>();
+      for (const item of filtered) merged.set(item.id, item);
+      for (const item of prev) {
+        if (!merged.has(item.id)) merged.set(item.id, item);
+      }
+      return Array.from(merged.values())
+        .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+        .slice(0, 60);
+    });
+  }, [bundle.recentEvents, category, livePolling]);
+
+  // Fallback polling only if WebSocket is unavailable
+  useEffect(() => {
+    if (!livePolling || wsStatus === 'CONNECTED') return;
     const timer = window.setInterval(() => {
       fetchEvents();
-    }, 4000);
+    }, 10000);
     return () => window.clearInterval(timer);
-  }, [livePolling, fetchEvents]);
+  }, [livePolling, wsStatus, fetchEvents]);
 
   const buildCloudEventPayload = (ev: SystemEventItem) => ({
     specversion: '1.0',
@@ -234,7 +257,11 @@ export const LiveEventsView: React.FC<LiveEventsViewProps> = ({ bundle }) => {
             }`}
           >
             {livePolling ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            {livePolling ? 'Live Stream On (4s)' : 'Stream Paused'}
+            {livePolling
+              ? wsStatus === 'CONNECTED'
+                ? 'Realtime WS Live'
+                : 'Live Fallback Sync'
+              : 'Stream Paused'}
           </button>
           <button
             type="button"
@@ -318,7 +345,7 @@ export const LiveEventsView: React.FC<LiveEventsViewProps> = ({ bundle }) => {
         <section className="xl:col-span-8 rounded-lg border border-[#233044] bg-[#111824] overflow-hidden">
           <div className="px-4 py-3 border-b border-[#233044] flex items-center justify-between text-xs">
             <span className="font-semibold text-white">Event Stream ({events.length} persisted)</span>
-            <span className="font-mono text-slate-400">Ordered newest first · SQLite WAL</span>
+            <span className="font-mono text-slate-400">Ordered newest first · Django Channels WS + Supabase DB</span>
           </div>
           <div className="divide-y divide-[#1E2A3B] max-h-[580px] overflow-y-auto">
             {events.length === 0 ? (

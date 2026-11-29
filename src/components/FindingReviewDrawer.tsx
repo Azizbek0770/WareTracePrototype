@@ -42,6 +42,11 @@ export const FindingReviewDrawer: React.FC<FindingReviewDrawerProps> = ({
   const [ragResult, setRagResult] = useState<KnowledgeQueryResult | null>(null);
   const [ragError, setRagError] = useState<string | null>(null);
 
+  const [adjReason, setAdjReason] = useState('');
+  const [adjBusy, setAdjBusy] = useState(false);
+  const [adjMsg, setAdjMsg] = useState<string | null>(null);
+  const [adjErr, setAdjErr] = useState<string | null>(null);
+
   if (!finding) return null;
 
   const isClosed = finding.state === 'RESOLVED' || finding.state === 'DISMISSED';
@@ -82,6 +87,28 @@ export const FindingReviewDrawer: React.FC<FindingReviewDrawerProps> = ({
       setError(err instanceof Error ? err.message : 'Failed to submit supervisor review.');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleAuthorizedAdjustment = async () => {
+    setAdjErr(null);
+    setAdjMsg(null);
+    if (adjReason.trim().length < 5) {
+      setAdjErr('Enter an explicit authorization reason (minimum 5 characters).');
+      return;
+    }
+    setAdjBusy(true);
+    try {
+      const res = await api.authorizedAdjustment(finding.id, adjReason.trim());
+      setAdjMsg(
+        `Authorized stock adjustment applied: ${res.previousQuantity} → ${res.newQuantity} (rev.${res.newRevision}).`,
+      );
+      setAdjReason('');
+      await onUpdated();
+    } catch (err) {
+      setAdjErr(err instanceof Error ? err.message : 'Authorized adjustment failed.');
+    } finally {
+      setAdjBusy(false);
     }
   };
 
@@ -356,6 +383,42 @@ export const FindingReviewDrawer: React.FC<FindingReviewDrawerProps> = ({
               </form>
             )}
           </section>
+
+          {/* Optional Explicit Supervisor-Authorized Stock Adjustment (LIVE findings only) */}
+          {finding.origin === 'LIVE' && finding.observedQuantity !== null && (
+            <section className="rounded-lg border border-amber-700/40 bg-[#0B111A] p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-amber-300">
+                  Explicit Authorized Inventory Adjustment
+                </h3>
+                <span className="text-[11px] font-mono text-slate-400">
+                  SUPERVISOR / ADMIN ONLY
+                </span>
+              </div>
+              <p className="text-xs text-slate-400">
+                Separate transactional ledger write updating expected baseline from {finding.expectedQuantity} to observed {finding.observedQuantity}.
+              </p>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={adjReason}
+                  onChange={(e) => setAdjReason(e.target.value)}
+                  placeholder="Authorization reason (e.g. Physical recount verified by shift lead)..."
+                  className="flex-1 rounded-md bg-[#111824] border border-[#233044] px-3 py-1.5 text-xs text-white placeholder:text-slate-500"
+                />
+                <button
+                  type="button"
+                  disabled={adjBusy || activeRole === 'OPERATOR'}
+                  onClick={handleAuthorizedAdjustment}
+                  className="px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-500 disabled:opacity-40 text-slate-950 font-semibold text-xs whitespace-nowrap cursor-pointer"
+                >
+                  {adjBusy ? 'Posting...' : 'Post Adjustment'}
+                </button>
+              </div>
+              {adjErr && <div className="text-xs text-red-300">{adjErr}</div>}
+              {adjMsg && <div className="text-xs text-emerald-300">{adjMsg}</div>}
+            </section>
+          )}
 
           {/* Append-only Decision History */}
           <section>

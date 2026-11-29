@@ -60,9 +60,13 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
       ? Math.max(0, Number((((totalChecked - discrepancyCount) / totalChecked) * 100).toFixed(1)))
       : null;
 
-  const migrationCount = systemStatus?.migrationsApplied.length ?? 8;
-  const lastMigrationPrefix =
-    systemStatus?.migrationsApplied[systemStatus.migrationsApplied.length - 1]?.slice(0, 4) ?? '0008';
+  const migrationCount = systemStatus?.migrationsApplied.length ?? 5;
+  const dbLabel =
+    systemStatus?.database === 'SUPABASE_POSTGRES_CONNECTED'
+      ? 'Supabase Postgres'
+      : systemStatus?.database === 'POSTGRES_CONNECTED'
+        ? 'PostgreSQL'
+        : 'Local SQLite Fallback';
 
   const kpiCards = [
     {
@@ -389,9 +393,15 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
             )}
             <div className="rounded border border-[#233044] bg-[#0B111A] p-3 text-xs space-y-1.5">
               <div className="flex justify-between">
-                <span className="text-slate-400">Database Migrations</span>
+                <span className="text-slate-400">Database &amp; Migrations</span>
                 <span className="font-mono text-slate-200">
-                  {migrationCount} applied (0001–{lastMigrationPrefix})
+                  {dbLabel} · {migrationCount} applied
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Realtime Transport</span>
+                <span className="font-mono text-emerald-400">
+                  {systemStatus?.realtimeTransport ?? 'DJANGO_CHANNELS_WS'}
                 </span>
               </div>
               <div className="flex justify-between">

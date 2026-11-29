@@ -46,6 +46,7 @@ import {
 } from '../components/WarehouseTwin3D';
 import { PageGuideStrip } from '../components/PageGuideStrip';
 import { api } from '../lib/apiClient';
+import { realtimeClient } from '../lib/realtimeClient';
 
 interface DigitalTwinMissionViewProps {
   mode: 'twin' | 'missions';
@@ -220,7 +221,23 @@ export const DigitalTwinMissionView: React.FC<DigitalTwinMissionViewProps> = ({
     return () => window.clearInterval(timer);
   }, [shuttle.phase, bundle.warehouse, bundle.racks]);
 
-  // Persist AMR mission state transitions when reaching OBSERVATION_READY or COMPLETED
+  // Persist AMR mission state transitions & publish real-time WebSocket telemetry
+  useEffect(() => {
+    if (amr.state !== 'IDLE') {
+      realtimeClient.sendJson({
+        type: 'amr.telemetry.publish',
+        warehouseId: bundle.warehouse.id,
+        data: {
+          robotId: amr.robotId,
+          state: amr.state,
+          x: amr.x,
+          z: amr.z,
+          mastHeightMeters: amr.mastHeightMeters,
+        },
+      });
+    }
+  }, [bundle.warehouse.id, amr.robotId, amr.state, amr.x, amr.z, amr.mastHeightMeters]);
+
   useEffect(() => {
     if (!amr.missionId) return;
     if (amr.state === 'OBSERVATION_READY' || amr.state === 'COMPLETED' || amr.state === 'CANCELLED') {

@@ -32,6 +32,8 @@ export function getAuthToken(): string | null {
   return authToken;
 }
 
+const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, '') || '';
+
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -40,7 +42,8 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   if (authToken) {
     headers['Authorization'] = `Bearer ${authToken}`;
   }
-  const res = await fetch(path, { ...init, headers });
+  const url = path.startsWith('http') ? path : `${API_BASE_URL}${path}`;
+  const res = await fetch(url, { ...init, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || `Request failed (${res.status})`);
@@ -260,6 +263,17 @@ export const api = {
     }>(`/api/v1/findings/${encodeURIComponent(findingId)}/reviews`, {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+
+  authorizedAdjustment: (findingId: string, reason: string) =>
+    apiFetch<{
+      ok: boolean;
+      previousQuantity: number;
+      newQuantity: number;
+      newRevision: number;
+    }>(`/api/v1/findings/${encodeURIComponent(findingId)}/authorized-adjustment`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
     }),
 
   createMission: (payload: {

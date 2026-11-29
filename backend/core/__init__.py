@@ -1,0 +1,1 @@
+# WARETRACE Core Infrastructure App

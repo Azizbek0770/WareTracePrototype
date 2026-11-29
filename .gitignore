@@ -4,17 +4,24 @@ node_modules/
 .cache/
 .eslintcache
 
+# Python & Django environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+backend/staticfiles/
+
 # Build, TypeScript & Vite outputs
 build/
 dist/
 dist-ssr/
-server.js
-server.js.map
 *.tsbuildinfo
 .vite/
 vite.config.*.timestamp-*
 
-# SQLite runtime database & local data (WARETRACE_DB_PATH)
+# SQLite local fallback & data directory
 data/
 *.sqlite
 *.sqlite3
@@ -37,8 +44,6 @@ test-results/
 playwright-report/
 blob-report/
 playwright/.cache/
-# Uncomment to ignore QA/verification screenshots if not tracked in Git:
-# screenshots/
 
 # Logs, runtime locks & temporary files
 logs/
