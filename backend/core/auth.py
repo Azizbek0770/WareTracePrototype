@@ -9,11 +9,13 @@ import hmac
 import json
 import os
 import secrets
+import time
 from dataclasses import dataclass
 from typing import Iterable
 
 import jwt
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import BasePermission
@@ -58,13 +60,23 @@ def _b64url_decode(text: str) -> bytes:
     return base64.urlsafe_b64decode(text + pad)
 
 
+_EPHEMERAL_DEV_SECRET = secrets.token_urlsafe(48)
+
+
+def is_demo_mode_enabled() -> bool:
+    return bool(getattr(settings, "WARETRACE_DEMO_MODE", False))
+
+
 def get_session_signing_secret() -> str:
-    return (
+    configured = (
         os.environ.get("WARETRACE_SESSION_SECRET", "").strip()
-        or os.environ.get("WARETRACE_SUPERVISOR_PASSCODE", "").strip()
-        or getattr(settings, "WARETRACE_SESSION_SECRET", "")
-        or "waretrace-demo-session-signing-key-v1"
+        or getattr(settings, "WARETRACE_SESSION_SECRET", "").strip()
     )
+    if configured:
+        return configured
+    if getattr(settings, "DEBUG", False) or getattr(settings, "_running_pytest", False):
+        return _EPHEMERAL_DEV_SECRET
+    raise ImproperlyConfigured("WARETRACE_SESSION_SECRET must be set when DJANGO_DEBUG=false.")
 
 
 def get_supervisor_passcode() -> str:
@@ -81,12 +93,15 @@ def sign_session_payload(payload_b64: str) -> str:
 
 
 def create_session(actor: str, role: str, auth_mode: str) -> ActiveSession:
-    created_at = to_iso(utc_now()) or ""
+    now_dt = utc_now()
+    created_at = to_iso(now_dt) or ""
+    ttl_seconds = max(60, int(getattr(settings, "WARETRACE_SESSION_TTL_SECONDS", 43200)))
     payload = {
         "actor": actor,
         "role": role,
         "authMode": auth_mode,
         "createdAt": created_at,
+        "exp": int(time.time()) + ttl_seconds,
         "jti": secrets.token_hex(12),
     }
     payload_b64 = _b64url_encode(json.dumps(payload, separators=(",", ":")).encode("utf-8"))
@@ -125,6 +140,7 @@ def _verify_wt1_token(token: str) -> ActiveSession | None:
     role = parsed.get("role")
     auth_mode = parsed.get("authMode")
     created_at = parsed.get("createdAt")
+    exp = parsed.get("exp")
 
     if (
         not isinstance(actor, str)
@@ -135,9 +151,17 @@ def _verify_wt1_token(token: str) -> ActiveSession | None:
     ):
         return None
 
-    configured_passcode = get_supervisor_passcode()
-    if configured_passcode and role in {"SUPERVISOR", "ADMIN"} and auth_mode != "PASSCODE_VERIFIED":
+    if exp is not None and (not isinstance(exp, int) or exp < int(time.time())):
         return None
+
+    demo_mode = is_demo_mode_enabled()
+    if auth_mode == "DEMO_SESSION" and not demo_mode:
+        return None
+
+    configured_passcode = get_supervisor_passcode()
+    if role in {"SUPERVISOR", "ADMIN"} and auth_mode != "PASSCODE_VERIFIED":
+        if configured_passcode or not demo_mode:
+            return None
 
     return ActiveSession(
         token=token,

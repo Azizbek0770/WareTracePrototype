@@ -141,6 +141,7 @@ export default function App() {
     setActiveRole(res.role);
     setActorName(res.actor);
     setAuthMode(res.authMode);
+    realtimeClient.refreshAuth();
     return res;
   }, []);
 

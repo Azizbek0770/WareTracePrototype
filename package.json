@@ -8,11 +8,16 @@
   },
   "scripts": {
     "dev": "vite",
-    "start": "vite --port 5173 --host --prod",
+    "dev:frontend": "vite --port 3000 --host 0.0.0.0",
+    "dev:backend": "node scripts/dev.mjs --backend-only",
+    "dev:all": "node scripts/dev.mjs",
+    "start": "node scripts/dev.mjs --prod",
     "build": "vite build",
     "preview": "vite preview",
     "test:domain": "tsx --test src/domain/*.test.ts",
-    "clean": "rm -rf dist",
+    "test:backend": "node scripts/dev.mjs --test-backend",
+    "test": "npm run lint && npm run test:domain && npm run test:backend",
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "lint": "tsc --noEmit"
   },
   "dependencies": {

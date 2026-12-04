@@ -1,0 +1,71 @@
+name: WARETRACE CI
+
+on:
+  push:
+    branches: ["main", "feat/**"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  ci:
+    name: Frontend & Backend Verification
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Frontend TypeScript check
+        run: npm run lint
+
+      - name: Frontend domain unit tests
+        run: npm run test:domain
+
+      - name: Frontend production build
+        run: npm run build
+
+      - name: Django system checks & migration parity
+        run: |
+          python backend/manage.py check
+          python backend/manage.py makemigrations --check --dry-run
+
+      - name: Fresh SQLite migrate & idempotent seed check
+        env:
+          WARETRACE_DB_PATH: /tmp/waretrace_ci_fresh.sqlite
+        run: |
+          rm -f "$WARETRACE_DB_PATH"
+          python backend/manage.py migrate --noinput
+          python backend/manage.py seed_waretrace
+          python backend/manage.py seed_waretrace
+
+      - name: Production security settings check
+        env:
+          DJANGO_DEBUG: "false"
+          DJANGO_SECRET_KEY: "ci-prod-django-secret-key-at-least-32-chars"
+          WARETRACE_SESSION_SECRET: "ci-prod-session-secret-key-at-least-32-chars"
+          DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1"
+        run: python backend/manage.py check
+
+      - name: Backend pytest suite (REST + Channels WS)
+        run: npm run test:backend

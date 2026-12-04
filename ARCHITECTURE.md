@@ -26,10 +26,10 @@ No simulated AMR scan, CSV import, manual count observation, or RAG response can
   - `analytics.ts` — Transparent labour-time cost model separating gross potential labour value from net monthly impact.
 - **Backend (`/backend/` — Django 6 + DRF + Channels ASGI + Supabase PostgreSQL)**:
   - `config/` — Django settings (`SUPABASE_DB_URL` / `DATABASE_URL` via `dj_database_url` + `psycopg`), ASGI `ProtocolTypeRouter` (`http` + `websocket`), and SPA/API routing.
-  - `core/` — Stateless HMAC `wt1.*` + optional Supabase JWT authentication, RBAC permissions (`OPERATOR`, `SUPERVISOR`, `ADMIN`), post-commit `emit_warehouse_ws_event` Channels broadcaster, and `record_system_event`.
-  - `warehouse/` — Relational topology/inventory models (`warehouses`..`system_events`), deterministic `seed_waretrace` management command, receiving/inspection/quarantine/transfer transactions, analytics, and demo reset.
+  - `core/` — Stateless HMAC `wt1.*` (with TTL expiration, ephemeral dev secret or required production `WARETRACE_SESSION_SECRET`) + optional Supabase JWT authentication, explicit `WARETRACE_DEMO_MODE` gating, RBAC permissions (`OPERATOR`, `SUPERVISOR`, `ADMIN`), post-commit `emit_warehouse_ws_event` Channels broadcaster, and `record_system_event`.
+  - `warehouse/` — Relational topology/inventory models (`warehouses`..`system_events`), deterministic `seed_waretrace` management command, receiving/inspection/quarantine/transfer transactions, analytics, and demo-mode-gated reset.
   - `audits/` — Audit sessions, frozen snapshots, deduplicated observation ingestion, deterministic reconciliation API, append-only supervisor reviews, and explicit `authorized-adjustment` endpoint.
-  - `robotics/` — A* mission planning API and `WaretraceRealtimeConsumer` (`ws/warehouses/<warehouse_id>`, `ws/events`).
+  - `robotics/` — A* mission planning API and authenticated `WaretraceRealtimeConsumer` (`ws/warehouses/<warehouse_id>`, `ws/events` with warehouse-scoped telemetry authorization).
   - `knowledge/` — Isolated SOP ingestion, SHA-256 deduplication, server-side Gemini synthesis (`google-genai`), and transparent `OFFLINE_RETRIEVAL` fallback.
   - `optimization/` — Heuristic repackaging, storage slotting, and supervisor approval endpoints.
 

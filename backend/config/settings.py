@@ -4,6 +4,7 @@ Django settings for the WARETRACE platform (Supabase PostgreSQL + Channels WebSo
 from __future__ import annotations
 
 import os
+import secrets
 import sys
 from pathlib import Path
 
@@ -18,12 +19,33 @@ REPO_ROOT = BASE_DIR.parent
 load_dotenv(REPO_ROOT / ".env", override=False)
 load_dotenv(REPO_ROOT / ".env.local", override=True)
 
-SECRET_KEY = os.environ.get(
-    "DJANGO_SECRET_KEY",
-    os.environ.get("WARETRACE_SESSION_SECRET", "").strip() or "waretrace-django-dev-secret-key-v1",
-)
-
 DEBUG = os.environ.get("DJANGO_DEBUG", "true").strip().lower() in {"1", "true", "yes", "on"}
+_running_tests = "pytest" in sys.modules or bool(os.environ.get("PYTEST_CURRENT_TEST"))
+
+_raw_demo = os.environ.get("WARETRACE_DEMO_MODE", "").strip().lower()
+if _raw_demo in {"1", "true", "yes", "on"}:
+    WARETRACE_DEMO_MODE = True
+elif _raw_demo in {"0", "false", "no", "off"}:
+    WARETRACE_DEMO_MODE = False
+else:
+    WARETRACE_DEMO_MODE = DEBUG
+
+if not DEBUG and not _running_tests and WARETRACE_DEMO_MODE:
+    raise ImproperlyConfigured("WARETRACE_DEMO_MODE cannot be enabled when DJANGO_DEBUG=false.")
+
+_env_django_secret = os.environ.get("DJANGO_SECRET_KEY", "").strip()
+_env_session_secret = os.environ.get("WARETRACE_SESSION_SECRET", "").strip()
+
+if not DEBUG and not _running_tests:
+    if not _env_django_secret:
+        raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set when DJANGO_DEBUG=false.")
+    if not _env_session_secret:
+        raise ImproperlyConfigured("WARETRACE_SESSION_SECRET must be set when DJANGO_DEBUG=false.")
+    SECRET_KEY = _env_django_secret
+    WARETRACE_SESSION_SECRET = _env_session_secret
+else:
+    SECRET_KEY = _env_django_secret or _env_session_secret or secrets.token_urlsafe(48)
+    WARETRACE_SESSION_SECRET = _env_session_secret or secrets.token_urlsafe(48)
 
 _raw_hosts = os.environ.get("DJANGO_ALLOWED_HOSTS", "*").strip()
 ALLOWED_HOSTS = [h.strip() for h in _raw_hosts.split(",") if h.strip()] or ["*"]
@@ -81,7 +103,7 @@ TEMPLATES = [
 # (or discrete SUPABASE_DB_HOST / SUPABASE_DB_PASSWORD), with explicit local
 # SQLite fallback when no Postgres URL is configured.
 # During pytest runs, isolate tests onto SQLite unless WARETRACE_TEST_DB_URL is set.
-_running_pytest = "pytest" in sys.modules or bool(os.environ.get("PYTEST_CURRENT_TEST"))
+_running_pytest = _running_tests
 if _running_pytest:
     _db_url = os.environ.get("WARETRACE_TEST_DB_URL", "").strip()
     _db_host = ""
@@ -230,9 +252,15 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # WARETRACE platform settings
 WARETRACE_LLM_MODEL = os.environ.get("WARETRACE_LLM_MODEL", "gemini-4-hydrogen").strip() or "gemini-4-hydrogen"
 WARETRACE_SUPERVISOR_PASSCODE = os.environ.get("WARETRACE_SUPERVISOR_PASSCODE", "").strip()
-WARETRACE_SESSION_SECRET = os.environ.get("WARETRACE_SESSION_SECRET", "").strip()
+WARETRACE_SESSION_TTL_SECONDS = int(os.environ.get("WARETRACE_SESSION_TTL_SECONDS", "43200") or "43200")
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip()
 SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "").strip()
 SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
 SUPABASE_JWT_SECRET = os.environ.get("SUPABASE_JWT_SECRET", "").strip()
 DATA_UPLOAD_MAX_MEMORY_SIZE = 4 * 1024 * 1024
+
+# Security defaults
+SESSION_COOKIE_HTTPONLY = True
+CSRF_COOKIE_HTTPONLY = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = "DENY"

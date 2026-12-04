@@ -37,6 +37,12 @@ WARETRACE is a warehouse inventory audit, 3D digital twin, simulated AMR mission
      - Frontend UI: `http://localhost:5173` (or run `npm run dev:frontend` for `http://localhost:3000`)
    - *(Optional single-terminal combined launcher: `npm run dev:all`)*
 
+## Production Mode & Security Defaults
+
+- Set `DJANGO_DEBUG="false"`, `WARETRACE_DEMO_MODE="false"`, and strong random values for `DJANGO_SECRET_KEY` and `WARETRACE_SESSION_SECRET` (startup fails fast if secrets are missing or demo mode is enabled in production).
+- Set `WARETRACE_SUPERVISOR_PASSCODE` or configure `SUPABASE_JWT_SECRET` so supervisor/admin privileges cannot be elevated without verification.
+- WebSocket endpoints (`/ws/warehouses/<id>` and `/ws/events`) require a valid Bearer token (`Authorization: Bearer <token>` or `?token=<token>`).
+
 ## Verification & Tests
 
 - TypeScript check: `npm run lint`

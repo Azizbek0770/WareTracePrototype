@@ -634,4 +634,4 @@ def reset_demo_database() -> None:
         Zone.objects.all().delete()
         Sku.objects.all().delete()
         Warehouse.objects.all().delete()
-    seed_if_empty()
+        seed_if_empty()

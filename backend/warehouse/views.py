@@ -786,6 +786,13 @@ class DemoResetView(APIView):
     permission_classes = [IsAuthenticatedOperator, require_roles(["SUPERVISOR", "ADMIN"])]
 
     def post(self, _request: Request) -> Response:
+        from django.conf import settings
+
+        if not getattr(settings, "WARETRACE_DEMO_MODE", False):
+            raise WaretraceApiError(
+                "Demo fixture reset is disabled outside explicit demo mode.",
+                status_code=403,
+            )
         reset_demo_database()
         emit_warehouse_ws_event(None, "demo.reset", {"message": "Demo warehouse fixtures restored cleanly."})
         return Response({"ok": True, "message": "Demo warehouse fixtures reset cleanly to deterministic baseline."})

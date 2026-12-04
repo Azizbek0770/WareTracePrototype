@@ -445,7 +445,28 @@ def test_passcode_gate_and_live_authorized_adjustment() -> None:
 async def test_realtime_websocket_handshake_telemetry_and_live_broadcast() -> None:
     from asgiref.sync import sync_to_async
 
-    communicator = WebsocketCommunicator(application, "/ws/warehouses/wh-rix-demo-0001")
+    # Unauthenticated WS connection must be rejected
+    anon_comm = WebsocketCommunicator(application, "/ws/warehouses/wh-rix-demo-0001")
+    anon_connected, _ = await anon_comm.connect()
+    assert anon_connected is False
+
+    # Tampered token WS connection must be rejected
+    bad_comm = WebsocketCommunicator(application, "/ws/warehouses/wh-rix-demo-0001?token=wt1.invalid.sig")
+    bad_connected, _ = await bad_comm.connect()
+    assert bad_connected is False
+
+    def _get_tokens() -> tuple[str, str]:
+        c = Client()
+        _, op = _auth(c, "Marcus Chen", "OPERATOR")
+        _, sup = _auth(c, "Elena Rostova", "SUPERVISOR")
+        return op["token"], sup["token"]
+
+    op_tok, sup_tok = await sync_to_async(_get_tokens)()
+
+    communicator = WebsocketCommunicator(
+        application,
+        f"/ws/warehouses/wh-rix-demo-0001?token={op_tok}",
+    )
     connected, _ = await communicator.connect()
     assert connected is True
 
@@ -453,13 +474,26 @@ async def test_realtime_websocket_handshake_telemetry_and_live_broadcast() -> No
     assert hello["type"] == "connection.established"
     assert hello["warehouseId"] == "wh-rix-demo-0001"
     assert hello["transport"] == "DJANGO_CHANNELS_WS"
+    assert hello["actor"] == "Marcus Chen"
+    assert hello["role"] == "OPERATOR"
 
     # Ping/pong
     await communicator.send_json_to({"type": "ping"})
     pong = await communicator.receive_json_from()
     assert pong["type"] == "pong"
 
-    # Live telemetry relay
+    # Cross-warehouse telemetry on a scoped socket must be rejected
+    await communicator.send_json_to(
+        {
+            "type": "amr.telemetry.publish",
+            "warehouseId": "wh-hel-hub-0002",
+            "data": {"robotId": "AMR-T01", "state": "NAVIGATING"},
+        }
+    )
+    cross_err = await communicator.receive_json_from()
+    assert cross_err["type"] == "error"
+
+    # Live telemetry relay on authorized warehouse
     await communicator.send_json_to(
         {
             "type": "amr.telemetry.publish",
@@ -469,17 +503,17 @@ async def test_realtime_websocket_handshake_telemetry_and_live_broadcast() -> No
     )
     telem = await communicator.receive_json_from()
     assert telem["type"] == "amr.telemetry"
+    assert telem["actor"] == "Marcus Chen"
     assert telem["data"]["robotId"] == "AMR-T01"
 
     # Triggering a backend REST write broadcasts real-time system.event + warehouse.updated to WS subscribers
     def _trigger_rest_write() -> None:
         c = Client()
-        _, sup = _auth(c, "Elena Rostova", "SUPERVISOR")
         st, _ = _json_req(
             c,
             "POST",
             "/audits",
-            token=sup["token"],
+            token=sup_tok,
             body={"warehouseId": "wh-rix-demo-0001", "mode": "SIMULATED", "scopeBinIds": []},
         )
         assert st == 201
@@ -529,3 +563,79 @@ def test_django_admin_panel_and_root_separation(settings) -> None:
 
     css_res = client.get("/static/admin/css/base.css")
     assert css_res.status_code == 200
+
+
+@pytest.mark.django_db
+def test_security_rbac_and_non_demo_mode_guards(settings, monkeypatch) -> None:
+    import time
+
+    from core.auth import create_session
+
+    client = Client()
+
+    # Unauthenticated sensitive calls -> 401
+    st_anon_reset, _ = _json_req(client, "POST", "/demo/reset")
+    assert st_anon_reset == 401
+
+    st_anon_adj, _ = _json_req(
+        client,
+        "POST",
+        "/findings/fnd-nonexistent/authorized-adjustment",
+        body={"reason": "Unauthorized adjustment attempt"},
+    )
+    assert st_anon_adj == 401
+
+    # OPERATOR cannot reset demo fixtures or post authorized adjustments -> 403
+    _, op = _auth(client, "Marcus Chen", "OPERATOR")
+    st_op_reset, _ = _json_req(client, "POST", "/demo/reset", token=op["token"])
+    assert st_op_reset == 403
+
+    st_op_adj, _ = _json_req(
+        client,
+        "POST",
+        "/findings/fnd-nonexistent/authorized-adjustment",
+        token=op["token"],
+        body={"reason": "Unauthorized operator adjustment"},
+    )
+    assert st_op_adj == 403
+
+    # Expired token -> 401
+    monkeypatch.setattr(settings, "WARETRACE_SESSION_TTL_SECONDS", 60)
+    expired_session = create_session("Marcus Chen", "OPERATOR", "DEMO_SESSION")
+    future_ts = int(time.time()) + 3600
+    monkeypatch.setattr(time, "time", lambda: future_ts)
+    st_exp, _ = _json_req(
+        client,
+        "POST",
+        "/audits",
+        token=expired_session.token,
+        body={"warehouseId": "wh-rix-demo-0001", "mode": "SIMULATED"},
+    )
+    assert st_exp == 401
+    monkeypatch.undo()
+
+    # Outside explicit demo mode: arbitrary privilege elevation and demo reset are blocked
+    settings.WARETRACE_DEMO_MODE = False
+    st_elev_sup, _ = _auth(client, "Attacker", "SUPERVISOR")
+    assert st_elev_sup == 403
+    st_elev_adm, _ = _auth(client, "Attacker", "ADMIN")
+    assert st_elev_adm == 403
+    st_elev_op, _ = _auth(client, "Attacker", "OPERATOR")
+    assert st_elev_op == 403
+
+    # Previously issued DEMO_SESSION token is rejected once demo mode is off
+    st_demo_tok, _ = _json_req(
+        client,
+        "POST",
+        "/audits",
+        token=op["token"],
+        body={"warehouseId": "wh-rix-demo-0001", "mode": "SIMULATED"},
+    )
+    assert st_demo_tok == 401
+
+    # Even a passcode-verified supervisor cannot wipe real data via /demo/reset when demo mode is off
+    monkeypatch.setenv("WARETRACE_SUPERVISOR_PASSCODE", "prod-pass-77")
+    st_pass, sup_pass = _auth(client, "Elena Rostova", "SUPERVISOR", passcode="prod-pass-77")
+    assert st_pass == 201
+    st_prod_reset, _ = _json_req(client, "POST", "/demo/reset", token=sup_pass["token"])
+    assert st_prod_reset == 403
