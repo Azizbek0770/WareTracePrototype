@@ -43,14 +43,16 @@ Content-Type: application/json
 
 ### Connecting a Real ROS 2 / AMR Bridge Later
 
-1. Authenticate the robot gateway against `POST /api/v1/auth/session` (or swap in enterprise OIDC/JWT middleware in `server/api.ts`).
-2. Publish scan payloads to `POST /api/v1/audits/{audit_id}/observations/events` with `"source": "HARDWARE_ROBOT"` and a deterministic idempotency key in `event_id`.
+1. Authenticate the robot gateway against `POST /api/v1/auth/session` (with `WARETRACE_SUPERVISOR_PASSCODE` / OIDC / Supabase JWT configured in `backend/core/auth.py`).
+2. Publish scan payloads to `POST /api/v1/audits/{audit_id}/observations/events` with a supported `source` (`HANDHELD_SCANNER`, `MANUAL_COUNT`, `CSV_IMPORT`, or `SIMULATED_AMR`) and a deterministic idempotency key in `event_id`.
 3. Never write directly to `expected_inventory`. Allow `POST /api/v1/audits/{audit_id}/compare` and supervisor review workflows to govern inventory discrepancies.
 
 ## 4. Environment Configuration
 
 Copy `.env.example` to `.env` and configure:
-- `GEMINI_API_KEY` — Enables server-side LLM synthesis in `server/ragService.ts` (if omitted, Knowledge Intelligence transparently operates in `OFFLINE_RETRIEVAL` mode with verbatim line citations).
+- `SUPABASE_DB_URL` (or `DATABASE_URL`) — Primary Supabase PostgreSQL URI; when omitted, Django uses the local SQLite fallback at `WARETRACE_DB_PATH` (default `./data/waretrace_django.sqlite`).
+- `GEMINI_API_KEY` — Enables server-side LLM synthesis in `backend/knowledge/rag_service.py` (if omitted, Knowledge Intelligence transparently operates in `OFFLINE_RETRIEVAL` mode with verbatim line citations).
 - `WARETRACE_LLM_MODEL` — Optional model override (defaults to `gemini-4-hydrogen`).
-- `WARETRACE_DB_PATH` — Optional SQLite file path (defaults to `./data/waretrace.sqlite`).
-- `WARETRACE_SUPERVISOR_PASSCODE` — Optional passcode gate for elevating sessions to `SUPERVISOR` or `ADMIN`.
+- `WARETRACE_SUPERVISOR_PASSCODE` — Passcode gate for elevating sessions to `SUPERVISOR` or `ADMIN`.
+- `DJANGO_SECRET_KEY` & `WARETRACE_SESSION_SECRET` — Required when `DJANGO_DEBUG="false"` (production mode).
+- `WARETRACE_DEMO_MODE` — Explicit demo mode flag (defaults to `true` when `DJANGO_DEBUG="true"`; must be `false` in production).

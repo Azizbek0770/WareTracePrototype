@@ -3,6 +3,7 @@ Core auth and system status API endpoints.
 """
 from __future__ import annotations
 
+import hmac
 import os
 
 from django.db.migrations.recorder import MigrationRecorder
@@ -10,7 +11,13 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from core.auth import VALID_ROLES, create_session, get_active_session, get_supervisor_passcode
+from core.auth import (
+    VALID_ROLES,
+    create_session,
+    get_active_session,
+    get_supervisor_passcode,
+    is_demo_mode_enabled,
+)
 from core.events import record_system_event
 from core.exceptions import WaretraceApiError
 from core.supabase_client import get_database_status_code, get_supabase_config
@@ -27,14 +34,26 @@ class AuthSessionView(APIView):
         passcode = body.get("passcode")
 
         configured_passcode = get_supervisor_passcode()
+        demo_mode = is_demo_mode_enabled()
         auth_mode = "DEMO_SESSION"
-        if configured_passcode and target_role in {"SUPERVISOR", "ADMIN"}:
-            if passcode != configured_passcode:
+        if target_role in {"SUPERVISOR", "ADMIN"}:
+            if configured_passcode:
+                if not isinstance(passcode, str) or not hmac.compare_digest(passcode, configured_passcode):
+                    raise WaretraceApiError(
+                        "Supervisor passcode required when WARETRACE_SUPERVISOR_PASSCODE is configured.",
+                        status_code=403,
+                    )
+                auth_mode = "PASSCODE_VERIFIED"
+            elif not demo_mode:
                 raise WaretraceApiError(
-                    "Supervisor passcode required when WARETRACE_SUPERVISOR_PASSCODE is configured.",
+                    "Supervisor/Admin elevation is disabled outside explicit demo mode unless WARETRACE_SUPERVISOR_PASSCODE is verified.",
                     status_code=403,
                 )
-            auth_mode = "PASSCODE_VERIFIED"
+        elif not demo_mode:
+            raise WaretraceApiError(
+                "Demo session issuance is disabled outside explicit demo mode. Authenticate with a verified JWT.",
+                status_code=403,
+            )
 
         session = create_session(actor, target_role, auth_mode)
         record_system_event(
@@ -81,6 +100,7 @@ class SystemStatusView(APIView):
                 "databaseEngine": "postgresql" if supa["has_db_url"] else "sqlite3",
                 "supabaseConfigured": supa["has_db_url"] or supa["sdk_configured"],
                 "realtimeTransport": "DJANGO_CHANNELS_WS",
+                "demoMode": is_demo_mode_enabled(),
                 "migrationsApplied": migrations_applied,
                 "ragProvider": "GEMINI_CONFIGURED" if rag["configured"] else "OFFLINE_RETRIEVAL_ONLY",
                 "llmModel": rag["model"],

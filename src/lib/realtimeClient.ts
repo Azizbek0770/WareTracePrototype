@@ -1,4 +1,5 @@
 import type { SystemEventItem } from '../domain/types';
+import { getAuthToken } from './apiClient';
 
 export type RealtimeConnectionState =
   | 'CONNECTING'
@@ -78,11 +79,13 @@ export type RealtimeMessage =
 function buildWsUrl(warehouseId: string | null): string {
   const explicitBase = (import.meta.env?.VITE_WS_BASE_URL as string | undefined)?.replace(/\/+$/, '');
   const path = warehouseId ? `/ws/warehouses/${encodeURIComponent(warehouseId)}` : '/ws/events';
+  const token = getAuthToken();
+  const query = token ? `?token=${encodeURIComponent(token)}` : '';
   if (explicitBase) {
-    return `${explicitBase}${path}`;
+    return `${explicitBase}${path}${query}`;
   }
   const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${proto}//${window.location.host}${path}`;
+  return `${proto}//${window.location.host}${path}${query}`;
 }
 
 export class WaretraceRealtimeClient {
@@ -138,6 +141,12 @@ export class WaretraceRealtimeClient {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(payload));
     }
+  }
+
+  public refreshAuth(): void {
+    if (this.disposed || this.warehouseId === null) return;
+    this.reconnectAttempt = 0;
+    this.openSocket();
   }
 
   public disconnect(): void {
